@@ -29,7 +29,7 @@ body { padding: 38px 46px 30px; background: #fff; width: 816px; }
 </style>
 </head>
 <body>
-<div class="eyebrow">One-page summary · i3X Nexus Profile, draft 0.4, with a working reference implementation</div>
+<div class="eyebrow">One-page summary · i3X Nexus Profile, draft 0.5, with a working reference implementation</div>
 <h1>i3X Nexus: one governed, redundant endpoint per plant</h1>
 <p class="lede">The i3X Nexus is one endpoint per plant site that serves live values, history, business records and media (video, images, audio) through CESMII's open i3X 1.0 interface. Every change it makes to a plant or business system is <strong>authorised, recorded, reversible and checked afterwards</strong>, and it keeps running through the loss of a server, its database primary, or the site's internet link.</p>
 
@@ -49,7 +49,7 @@ body { padding: 38px 46px 30px; background: #fff; width: 816px; }
 <div>
 <h2>What it connects</h2>
 <ul>
-<li><strong>Live data:</strong> OPC UA, MQTT and Sparkplug B. A lost or stale source shows as Bad or Uncertain, never as a fresh-looking number.</li>
+<li><strong>Live data:</strong> OPC UA, MQTT, Sparkplug B and Kafka. A lost or stale source shows as Bad or Uncertain, never as a fresh-looking number.</li>
 <li><strong>History:</strong> the plant's own historian (Ignition SQL on Postgres, MySQL or SQL Server), with no copy kept.</li>
 <li><strong>Systems of record:</strong> work orders and other records (CMMS, MES), shown read-only and changed only through write requests.</li>
 <li><strong>Decisions and authority:</strong> decision records, outcome observations and authority limits, so an operations platform that holds decision rights can govern what agents and systems do.</li>
@@ -91,6 +91,6 @@ body { padding: 38px 46px 30px; background: #fff; width: 816px; }
 </div>
 </div>
 
-<div class="foot"><span>Open, vendor-neutral profile of CESMII i3X 1.0, offered for comment and submission to CESMII. Status: draft 0.4. The reference implementation meets conformance level 4 of 4.</span><span>Synthetic data only.</span></div>
+<div class="foot"><span>Open, vendor-neutral profile of CESMII i3X 1.0, offered for comment and submission to CESMII. Status: draft 0.5. The reference implementation meets conformance level 4 of 4.</span><span>Synthetic data only.</span></div>
 </body>
 </html>

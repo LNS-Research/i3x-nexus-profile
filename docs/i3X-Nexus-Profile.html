@@ -103,7 +103,7 @@ footer { margin-top: 64px; font-size: 13px; color: var(--muted); border-top: 1px
 
 <main>
 <header class="doc">
-  <div class="eyebrow">Specification · draft 0.4 · for review</div>
+  <div class="eyebrow">Specification · draft 0.5 · for review</div>
   <h1>i3X Nexus Profile</h1>
   <div class="meta"><span>A profile of CESMII i3X 1.0</span><span>Status: draft for comment</span></div>
 </header>
@@ -206,7 +206,7 @@ flowchart LR
 <div class="box"><table>
 <thead><tr><th>Component</th><th>Function</th></tr></thead>
 <tbody>
-<tr><td>Source drivers</td><td>Subscribe to OPC UA monitored items and MQTT topics; normalise to value, quality and timestamp (VQT), keeping the source timestamp.</td></tr>
+<tr><td>Source drivers</td><td>Subscribe to OPC UA monitored items, MQTT and Sparkplug B topics, and Kafka topics; normalise to value, quality and timestamp (VQT), keeping the source timestamp.</td></tr>
 <tr><td>Last-value cache</td><td>Holds the current VQT per element, with an event log so a restarted node rebuilds without re-reading every source.</td></tr>
 <tr><td>History federation</td><td>Routes history queries to the system of record's historian, or to the nexus's own store for series it owns.</td></tr>
 <tr><td>Record store</td><td>Holds owned records, WriteRequests, the provenance ledger and subscription state.</td></tr>
@@ -234,6 +234,7 @@ flowchart LR
 <li><span class="req">NX-2</span>Quality MUST follow the OPC UA Good / Uncertain / Bad classes. A realtime value bound to a source with a declared update period, and not refreshed within three times that period, MUST read Uncertain, with its last value kept. Report-by-exception sources (OPC UA subscriptions, Sparkplug, most MQTT publishers) are silent when steady, so they declare no period and staleness does not apply to them. A value whose source is lost MUST read Bad, and SHOULD be served without a value, so it cannot be mistaken for a reading.</li>
 <li><span class="req">NX-3</span>A nexus MUST NOT substitute any value for one it cannot obtain: no default, no demo data, no interpolation. A failed source shows only as degraded quality or a per-item error.</li>
 <li><span class="req">NX-4</span>A failed history store MUST return an error for the request. It MUST NOT return an empty series, which a client would read as "no data".</li>
+<li><span class="req">NX-7</span>History of a mounted element (NX-48) MUST be read from the nexus or server that owns it, not from what the mirror has recorded since it connected. An owner that cannot answer, a history value that does not match the element's type, and a historian address the historian does not hold are each an error under NX-4.</li>
 <li><span class="req">NX-5</span>Every change to a transactional record MUST create a new version with its writer, time and an idempotency key. Versions MUST NOT be updated or deleted. The record's history is its version list.</li>
 <li><span class="req">NX-6</span>A record held by an external system of record MUST be served as a projection carrying that system's version, and MUST NOT be changed through the nexus except as a W1 write (§7).</li>
 </ul>
@@ -319,7 +320,8 @@ sequenceDiagram
 <li><strong>Freshness.</strong> At apply time the target still holds the recorded prior value. If it does not, the request is rejected as stale. The apply itself SHOULD be conditional on the recorded version (for example HTTP If-Match), so a change that lands between the check and the write is also refused.</li>
 <li><strong>Approval.</strong> W1 needs one approval at or below the delegated limit, and approval by the limit's owner role above it or on any boundary trigger. W2 always needs a named person. Requester and approver MUST be different principals.</li>
 </ol>
-<ul class="reqs"><li><span class="req">NX-27</span>A refusal by the system of record (a 4xx, or a conditional write refused as stale) rejects the request. A failure of the system of record (a 5xx, a timeout, no answer) MUST NOT: the approval stands, the request stays <code>approved</code>, and the governor retries. A governor that takes over MUST finish requests left <code>approved</code> or <code>applied</code> by its predecessor, re-reading the system of record first so that an apply that already happened is recorded, not repeated.</li></ul>
+<ul class="reqs"><li><span class="req">NX-27</span>A refusal by the system of record (a 4xx, or a conditional write refused as stale) rejects the request. A failure of the system of record (a 5xx, a timeout, no answer) MUST NOT: the approval stands, the request stays <code>approved</code>, and the governor retries. A governor that takes over MUST finish requests left <code>approved</code> or <code>applied</code> by its predecessor, re-reading the system of record first so that an apply that already happened is recorded, not repeated.</li>
+<li><span class="req">NX-28</span>An authority limit governs who may approve; changing one is a governed write one level up. A direct (W0) write to an authority limit MUST be refused, even from the namespace owner. A change MUST go through the W1 intake with the limit as its target, MUST be escalated, and MUST be approved only by the role above the limit's owner (as NX-35). A limit that names no role above its owner MAY change only by a reviewed configuration change. A change that would alter the limit's site or exception type, or leave it invalid, MUST be refused before anyone is asked to approve.</li></ul>
 <p class="mono" style="background:none;padding:0">Escalation rule: <strong>escalates</strong> if exposure ≥ materiality threshold or any boundary trigger is present; <strong>no_decision_right</strong> if no limit exists; <strong>exposure_unknown</strong> if a limit exists but no exposure is stated; otherwise <strong>stays_local</strong>. The delegated limit decides who approves. It is not the escalation test.</p>
 
 <h3>7.5 Provenance</h3>
@@ -377,6 +379,8 @@ sequenceDiagram
 <ul class="reqs">
 <li><span class="req">NX-47</span>Creating a nexus or a shard changes an authority boundary. It MUST be a reviewed configuration change and MUST NOT happen automatically.</li>
 <li><span class="req">NX-48</span>A nexus MAY mount another's namespaces as an upstream, keeping element ids. A write to a mounted element MUST be forwarded to the nexus that owns it, with the caller's own credential, and only that nexus's governor decides it.</li>
+<li><span class="req">NX-48a</span>Federation can form a diamond: two mounted upstreams serving the same element id, as when a site re-serves a peer's namespace. Each element id MUST be served once. The local model owns its ids first, then upstreams in configured order, whatever order they connect in; a duplicate MUST NOT be listed and SHOULD be reported in <code>/info</code>. A shadowed upstream MUST NOT write the owner's values, and losing the owner MUST NOT hand its elements to another upstream.</li>
+<li><span class="req">NX-48b</span>A mounted upstream MAY be any i3X 1.0 server, not only a nexus. Its namespaces MUST be declared in <code>/namespaces</code>, the relationship types its edges use in <code>/relationshiptypes</code> (once each), and each mounted type MUST be served with the upstream's own JSON Schema and version; an optional property the upstream leaves out is left out, not sent as null.</li>
 <li><span class="req">NX-49</span>A write forwarded between nodes or tiers MUST carry an idempotency key; the forwarding node mints one if the client sent none. A node that dies mid-request leaves an unknown outcome, and the key is what makes re-sending it safe.</li>
 </ul>
 </section>
@@ -575,7 +579,7 @@ sequenceDiagram
 
 <h3>Annex B · <code>x-nexus</code> in <code>GET /info</code> (normative)</h3>
 <pre class="code">"x-nexus": {
-  "profileVersion": "0.4",
+  "profileVersion": "0.5",
   "level": 1,
   "writeTiers": { "W0": "enabled", "W1": "disabled", "W2": "disabled" },
   "writableNamespaces": [ "uri", ... ],
@@ -605,7 +609,10 @@ sequenceDiagram
 </tbody></table></div>
 </section>
 
-<footer>i3X Nexus Profile, draft 0.4. Offered for comment and for submission to CESMII as an i3X 1.0 profile.</footer>
+<section id="changes"><h2>Changes in draft 0.5</h2>
+<p>NX-28, from the 0.4 review: changing an authority limit is approved one level above the limit's owner, closing a self-escalation path. NX-7, NX-48a and NX-48b, from mounting two non-nexus i3X servers and a plant historian behind one nexus. Kafka topics are named among the sources a driver may serve. No requirement from 0.4 was weakened.</p></section>
+
+<footer>i3X Nexus Profile, draft 0.5. Offered for comment and for submission to CESMII as an i3X 1.0 profile.</footer>
 </main>
 </div>
 

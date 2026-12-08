@@ -2,7 +2,7 @@
 
 A profile of CESMII i3X 1.0 from LNS Research: one governed, redundant i3X endpoint per plant
 for live values, history, records and media, where every write by a person, system or AI agent
-is authorised, recorded, reversible and read back. Draft 0.4, offered for comment.
+is authorised, recorded, reversible and read back. Draft 0.5, offered for comment.
 
 This repository holds the specification, a one-page summary, images, and the conformance and
 failover evidence from the reference implementation. Everything is product-neutral and was
@@ -20,10 +20,11 @@ measured on synthetic data; no customer data appears anywhere.
 | `images/04-architecture.png` | Reference architecture |
 | `images/05-governed-write.png` | How a governed change works |
 | `images/06-proof.png` | Measured results |
-| `docs/i3X-Nexus-Profile.pdf` | The specification, draft 0.4 (also as `.html`) |
+| `docs/i3X-Nexus-Profile.pdf` | The specification, draft 0.5 (also as `.html`) |
 | `docs/i3X-Nexus-Summary.pdf` | One-page summary |
 | `evidence/https-run.json` | CESMII conformance suite over HTTPS: Full 1.0 Compliance, 0 failures, 0 warnings |
 | `evidence/run-{1,2,3}.json` | Three consecutive suite runs with governed writes on |
 | `evidence/failover-run.json` | Suite run with the write node killed mid-run |
 | `evidence/failover-drill.json` | 20 forced node kills under write load |
+| `evidence/federation-run-{1,2,3}.json` | Enterprise server mounting two sites that serve the same element ids: Full 1.0 Compliance in 3 runs |
 | `src/` | HTML sources the images were rendered from (headless Chrome) |

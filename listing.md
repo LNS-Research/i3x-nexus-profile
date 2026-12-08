@@ -24,7 +24,7 @@ Everything below is hosted at https://github.com/LNS-Research/i3x-nexus-profile.
 | SM imperative | i3X |
 | Category | Product (specification plus reference implementation) |
 | Tags | #Server #Governance #Redundancy #AIAgents #Specification |
-| Status | Draft 0.4, offered for comment |
+| Status | Draft 0.5, offered for comment |
 | Hero image | `images/02-hero-1600x900.png` |
 | Gallery | `images/03-summary-page.png`, `images/04-architecture.png`, `images/05-governed-write.png`, `images/06-proof.png` |
 | Documents | `docs/i3X-Nexus-Profile.pdf` (specification), `docs/i3X-Nexus-Summary.pdf` (one page) |
@@ -63,7 +63,8 @@ Everything stays inside the i3X 1.0 contract, so any existing i3X client works u
 
 ### Connects to
 
-OPC UA, MQTT and Sparkplug B sources; plant historians (Ignition SQL on PostgreSQL, MySQL or SQL
+OPC UA, MQTT, Sparkplug B and Kafka (including Confluent Cloud) sources; other i3X servers, mounted into one
+enterprise address space with each element owned by one site; plant historians (Ignition SQL on PostgreSQL, MySQL or SQL
 Server); CMMS/MES records through a REST adapter; OAuth 2 sign-in or client certificates; a
 media gateway for live video and audio.
 
